@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_sections">Manage sections</string>
+    <string name="add_section">New section</string>
+    <string name="section_name_hint">Section name</string>
+    <string name="section_rename">Rename section</string>
+    <string name="section_delete">Delete section</string>
+    <string name="section_delete_title">Delete section \"%1$s\"?</string>
+    <string name="section_delete_confirm">The section is empty.</string>
+    <string name="section_delete_warn">This section still has notes (%1$d). What should be done with them?</string>
+    <string name="section_delete_notes">Delete notes</string>
+    <string name="section_move_active">Move to \"Active\"</string>
+    <string name="section_exists">A section with this name already exists</string>
+    <string name="section_name_empty">Enter a section name</string>
+    <string name="sections_empty">No sections yet. Tap + to add one.</string>
+    <string name="section_drag_hint">Drag to change order</string>
+</resources>

@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.android.demo.notepad4'
+    compileSdk 35
+
+    defaultConfig {
+        // Side-by-side: старое приложение (com.android.demo.notepad3) остаётся нетронутым
+        applicationId 'com.android.demo.notepad4'
+        minSdk 24
+        targetSdk 35
+        versionCode 15
+        versionName '2.1.0-beta6'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // подписываем тем же debug-ключом, что и прежние сборки:
+            // обновление встанет поверх, но APK будет НЕ debuggable
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'com.google.android.material:material:1.12.0'
+    testImplementation 'junit:junit:4.13.2'
+}

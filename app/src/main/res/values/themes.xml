@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Единая тема: Material3 DayNight (светлая/тёмная автоматически) -->
+    <style name="Theme.Notepad4" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- overlay для androidx.preference (экран настроек) -->
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+        <!-- убрать левый отступ элементов настроек -->
+        <item name="android:listPreferredItemPaddingStart">8dp</item>
+    </style>
+</resources>

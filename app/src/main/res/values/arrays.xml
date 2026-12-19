@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="notes_order">
+        <item>Oldest to Newest</item>
+        <item>Newest to Oldest</item>
+        <item>Alphabetical</item>
+        <item>Reverse Alphabetical</item>
+    </string-array>
+    <string-array name="notes_order_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+    <string-array name="storage_option_values">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <string-array name="storage_options">
+        <item>Internal flash</item>
+        <item>MicroSD card</item>
+    </string-array>
+    <string-array name="text_size_values">
+        <item>0.75</item>
+        <item>1</item>
+        <item>1.25</item>
+        <item>1.5</item>
+        <item>1.75</item>
+    </string-array>
+    <string-array name="text_sizes">
+        <item>Small, 12pt</item>
+        <item>Standard, 16pt</item>
+        <item>Large, 20pt</item>
+        <item>Very large, 24pt</item>
+        <item>Huge, 28pt</item>
+    </string-array>
+    <string-array name="theme_values">
+        <item>default</item>
+        <item>dark</item>
+        <item>light</item>
+    </string-array>
+    <string-array name="themes">
+        <item>Default</item>
+        <item>Dark</item>
+        <item>Light</item>
+    </string-array>
+</resources>

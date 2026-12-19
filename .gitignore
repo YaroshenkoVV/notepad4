@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+
+# Android Studio / IDEA
+.idea/
+*.iml
+captures/
+
+# Локальные настройки SDK (put sdk.dir on each machine)
+local.properties
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Бинарные артефакты
+*.apk
+*.aab
+*.keystore
+*.jks

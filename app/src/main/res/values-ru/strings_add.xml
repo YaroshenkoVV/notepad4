@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_done">Готово</string>
+    <string name="menu_sort">Сортировка</string>
+    <string name="sort_oldest">От старых к новым</string>
+    <string name="sort_newest">От новых к старым</string>
+    <string name="sort_alpha">По алфавиту</string>
+    <string name="sort_rev">В обратном алфавитном порядке</string>
+
+    <string name="note_body_hint">Заметка</string>
+    <string name="empty_notes">Здесь пока нет заметок. Нажмите «+», чтобы создать.</string>
+    <string name="empty_trash_new">Архив пуст.</string>
+    <string name="empty_search">Нет совпадений с этим запросом.</string>
+    <string name="backup_fail">Не удалось сохранить копию: </string>
+</resources>

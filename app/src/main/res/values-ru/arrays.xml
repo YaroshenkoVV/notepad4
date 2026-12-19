@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="notes_order">
+        <item>От старых к новым</item>
+        <item>От новых к старым</item>
+        <item>По алфавиту</item>
+        <item>От новых к старым</item>
+    </string-array>
+    <string-array name="storage_options">
+        <item>Внутренняя флэш-</item>
+        <item>MicroSD карта</item>
+    </string-array>
+    <string-array name="text_sizes">
+        <item>Небольшой, 12pt</item>
+        <item>Стандартный, 16pt</item>
+        <item>Большой, 20pt</item>
+        <item>Очень большой, 24pt</item>
+        <item>Огромный, 28pt</item>
+    </string-array>
+    <string-array name="themes">
+        <item>По умолчанию</item>
+        <item>темный</item>
+        <item>светлый</item>
+    </string-array>
+</resources>

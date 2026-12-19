@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="settings_sort_entries">
+        <item>@string/sort_date_asc</item>
+        <item>@string/sort_date_desc</item>
+        <item>@string/sort_name_asc</item>
+        <item>@string/sort_name_desc</item>
+    </string-array>
+    <string-array name="settings_sort_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+    <string-array name="settings_theme_entries">
+        <item>@string/settings_theme_system</item>
+        <item>@string/theme_light</item>
+        <item>@string/theme_dark</item>
+    </string-array>
+    <string-array name="settings_theme_values">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+</resources>

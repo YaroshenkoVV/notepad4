@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_done">Done</string>
+    <string name="menu_sort">Sort</string>
+    <string name="sort_oldest">Oldest to Newest</string>
+    <string name="sort_newest">Newest to Oldest</string>
+    <string name="sort_alpha">Alphabetical</string>
+    <string name="sort_rev">Reverse Alphabetical</string>
+
+    <string name="note_body_hint">Note</string>
+    <string name="empty_notes">No notes here yet. Tap + to create one.</string>
+    <string name="empty_trash_new">The archive is empty.</string>
+    <string name="empty_search">No matches for this search.</string>
+    <string name="backup_fail">Backup failed: </string>
+</resources>

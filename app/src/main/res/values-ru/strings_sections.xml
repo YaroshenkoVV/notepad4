@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_sections">Управление разделами</string>
+    <string name="add_section">Новый раздел</string>
+    <string name="section_name_hint">Название раздела</string>
+    <string name="section_rename">Переименовать раздел</string>
+    <string name="section_delete">Удалить раздел</string>
+    <string name="section_delete_title">Удалить раздел «%1$s»?</string>
+    <string name="section_delete_confirm">Раздел пуст.</string>
+    <string name="section_delete_warn">В этом разделе остаются заметки (%1$d). Что с ними сделать?</string>
+    <string name="section_delete_notes">Удалить заметки</string>
+    <string name="section_move_active">Перенести в «Активные»</string>
+    <string name="section_exists">Раздел с таким названием уже существует</string>
+    <string name="section_name_empty">Введите название раздела</string>
+    <string name="sections_empty">Разделов пока нет. Нажмите «+», чтобы добавить.</string>
+    <string name="section_drag_hint">Перетащите, чтобы изменить порядок</string>
+</resources>

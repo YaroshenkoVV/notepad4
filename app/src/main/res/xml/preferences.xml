@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="false"
+        app:key="show_snippets"
+        app:title="@string/pref_snippets" />
+
+    <ListPreference
+        app:defaultValue="1"
+        app:entries="@array/text_sizes"
+        app:entryValues="@array/text_size_values"
+        app:iconSpaceReserved="false"
+        app:key="text_size"
+        app:title="@string/pref_text_size"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
+        app:defaultValue="system"
+        app:entries="@array/settings_theme_entries"
+        app:entryValues="@array/settings_theme_values"
+        app:iconSpaceReserved="false"
+        app:key="theme"
+        app:title="@string/pref_theme"
+        app:useSimpleSummaryProvider="true" />
+</PreferenceScreen>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_manager">Backup manager</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_folder_hint">Folder: Documents/notes4</string>
+    <string name="backup_stats_none">No backups yet.</string>
+    <string name="backup_stats_fmt">%1$d backups, latest: %2$s</string>
+    <string name="backup_stats_size">Used: %1$d KB (%2$s MB)</string>
+    <string name="backup_created">Backup created</string>
+    <string name="backup_none_found">No backups found</string>
+    <string name="backup_restore_title">Restore backup?</string>
+    <string name="backup_restore_msg">All current notes will be deleted and replaced with the notes from the selected backup. A copy of your current notes (with the \"_auto\" suffix) will be created first.</string>
+    <string name="backup_restored">Notes restored from backup</string>
+    <string name="backup_auto_failed">Could not create a copy of current notes — restore canceled</string>
+    <string name="backup_no_permission">Storage permission required</string>
+</resources>

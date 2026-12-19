@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="title_expand_desc">Показать весь заголовок</string>
+    <string name="pref_sort">Порядок записей</string>
+    <string name="pref_snippets">Отображать начало заметки</string>
+    <string name="pref_text_size">Размер текста</string>
+    <string name="pref_theme">Тема</string>
+    <string name="sort_date_asc">Дата ↑</string>
+    <string name="sort_date_desc">Дата ↓</string>
+    <string name="sort_name_asc">Имя ↑</string>
+    <string name="sort_name_desc">Имя ↓</string>
+    <string name="menu_move">Перенести в другой раздел</string>
+    <string name="note_moved">Заметка перенесена</string>
+</resources>

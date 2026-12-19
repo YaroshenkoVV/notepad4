@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_manager">Управление бекапами</string>
+    <string name="backup_create">Создать копию</string>
+    <string name="backup_restore">Восстановить из копии</string>
+    <string name="backup_folder_hint">Папка: Документы/notes4</string>
+    <string name="backup_stats_none">Копий пока нет.</string>
+    <string name="backup_stats_fmt">Копий: %1$d, свежайшая: %2$s</string>
+    <string name="backup_stats_size">Занято: %1$d КБ (%2$s МБ)</string>
+    <string name="backup_created">Копия создана</string>
+    <string name="backup_none_found">Копии не найдены</string>
+    <string name="backup_restore_title">Восстановить копию?</string>
+    <string name="backup_restore_msg">Все текущие заметки будут удалены и заменены заметками из выбранной копии. Перед восстановлением будет создана копия текущих заметок (с суффиксом «_auto»).</string>
+    <string name="backup_restored">Заметки восстановлены из копии</string>
+    <string name="backup_auto_failed">Не удалось создать копию текущих заметок — восстановление отменено</string>
+    <string name="backup_no_permission">Нужно разрешение на доступ к хранилищу</string>
+</resources>
