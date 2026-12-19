@@ -8,7 +8,7 @@ not be installed on Android 14+.
 | | Old app | New app |
 |---|---|---|
 | Package | `com.android.demo.notepad3` | `com.android.demo.notepad4` |
-| Label | "Notes" | **«Заметки 2.1»** |
+| Label | "Notes" | **"Notes 2.1"** |
 | targetSdk | 15 | **35** |
 | minSdk | 4 | **24** |
 | Signature | original (obsolete) | debug key of the build machine |
@@ -45,3 +45,9 @@ See the root README.
 - JDK 17 (Temurin), Gradle 8.11.1, AGP 8.7.3, Android SDK 34/35
 - `gradle assembleDebug` — debug APK; `gradle assembleRelease` — release APK
 - `gradle testDebugUnitTest` — crypto tests (6/6 green, synthetic vectors)
+
+## License
+
+Apache License 2.0 — see the [LICENSE](../LICENSE) file in the repository root.
+The original NotePad demo from the Android SDK samples is Apache 2.0 as well,
+and this port keeps the same license.

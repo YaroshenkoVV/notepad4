@@ -1,4 +1,4 @@
-# notepad4 — "Заметки 2.1"
+# notepad4 — Notes 2.1
 
 A personal Android notes app: a modern port of the classic SDK demo
 `com.android.demo.notepad3` (Android SDK sample, ~2011) to modern Android.
@@ -6,7 +6,7 @@ A personal Android notes app: a modern port of the classic SDK demo
 | | Old app | This app |
 |---|---|---|
 | Package | `com.android.demo.notepad3` | `com.android.demo.notepad4` |
-| Label | Notes | «Заметки 2.1» |
+| Label | Notes | Notes 2.1 |
 | targetSdk | 15 | 35 |
 | minSdk | 4 | 24 |
 
@@ -67,5 +67,18 @@ app/src/main/java/com/android/demo/notepad4/
 See `docs/README.md` for port details: what is kept 1:1 from the original,
 what was changed deliberately, and compatibility notes.
 
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
+
+This project is a port of the NotePad demo from the Android SDK samples,
+which is distributed under the Apache License 2.0. The port keeps the same
+license: attribution to the original is preserved, and the Apache 2.0 patent
+grant applies.
+
+Note: the app's launcher label in the Russian locale is still «Заметки 2.1»
+(UI strings), while "Notes 2.1" is the project's English name.
+
 ---
-Personal project. The original demo app is part of the Android SDK (Apache 2.0).
+Personal project. Original demo: Android SDK samples, Apache License 2.0.
+Port: Copyright 2026 YaroshenkoVV.
