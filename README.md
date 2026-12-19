@@ -76,9 +76,6 @@ which is distributed under the Apache License 2.0. The port keeps the same
 license: attribution to the original is preserved, and the Apache 2.0 patent
 grant applies.
 
-The app label follows the system language: «Заметки 2.1» in Russian, "Notes 2.1"
-otherwise.
-
 ---
 Personal project. Original demo: Android SDK samples, Apache License 2.0.
 Port: Copyright 2026 YaroshenkoVV.
