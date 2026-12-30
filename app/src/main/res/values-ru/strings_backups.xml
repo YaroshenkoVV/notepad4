@@ -14,4 +14,6 @@
     <string name="backup_restored">Заметки восстановлены из копии</string>
     <string name="backup_auto_failed">Не удалось создать копию текущих заметок — восстановление отменено</string>
     <string name="backup_no_permission">Нужно разрешение на доступ к хранилищу</string>
+    <string name="backup_pick_folder">Выбрать папку</string>
+    <string name="backup_folder_missing_hint">Системный индекс не видит папку Документы/notes4 (такое бывает после переустановки приложения, сами файлы при этом на месте). Укажите папку с копиями вручную — доступ будет сохранён.</string>
 </resources>

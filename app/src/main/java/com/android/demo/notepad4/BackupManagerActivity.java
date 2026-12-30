@@ -1,7 +1,9 @@
 package com.android.demo.notepad4;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 
@@ -25,8 +27,10 @@ import com.google.android.material.snackbar.Snackbar;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Экран «Управление бекапами» (beta3): создание копий в «Документы/notes4»,
@@ -46,6 +50,10 @@ public class BackupManagerActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<String[]> permLauncher;
     private Runnable pendingAction;
+
+    /** Выбор папки с копиями через SAF (когда MediaStore-индекс пуст). */
+    private ActivityResultLauncher<Uri> treeLauncher;
+    private boolean pendingAfterTree;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,6 +97,90 @@ public class BackupManagerActivity extends AppCompatActivity {
 
         btnCreate.setOnClickListener(v -> withStorage(() -> doCreate(false)));
         btnRestore.setOnClickListener(v -> withStorage(this::showBackupList));
+
+        treeLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocumentTree(), uri -> {
+                    if (uri == null) {
+                        return;
+                    }
+                    try {
+                        getContentResolver().takePersistableUriPermission(uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {
+                        // провайдер не дал постоянный доступ — сгодится и разовый
+                    }
+                    PreferenceManager.getDefaultSharedPreferences(this)
+                            .edit().putString("backup_tree_uri", uri.toString()).apply();
+                    if (pendingAfterTree) {
+                        pendingAfterTree = false;
+                        showBackupList();
+                    } else {
+                        refreshStats();
+                    }
+                });
+    }
+
+    // ===== список копий: MediaStore + SAF-дерево =====
+
+    /** Сохранённый SAF-Uri папки с копиями (если доступ ещё действует). */
+    private Uri savedTreeUri() {
+        String s = PreferenceManager.getDefaultSharedPreferences(this)
+                .getString("backup_tree_uri", null);
+        if (s == null) {
+            return null;
+        }
+        Uri uri = Uri.parse(s);
+        for (android.content.UriPermission p : getContentResolver().getPersistedUriPermissions()) {
+            if (p.isReadPermission() && uri.equals(p.getUri())) {
+                return uri;
+            }
+        }
+        // доступ отозван — забываем
+        PreferenceManager.getDefaultSharedPreferences(this)
+                .edit().remove("backup_tree_uri").apply();
+        return null;
+    }
+
+    /**
+     * Объединённый список: MediaStore (быстрый путь) + SAF-дерево (работает,
+     * даже когда индекс пуст — например, после переустановки приложения).
+     */
+    private List<BackupManager.BackupInfo> listAll() {
+        Map<String, BackupManager.BackupInfo> merged = new LinkedHashMap<>();
+        Uri tree = savedTreeUri();
+        if (tree != null) {
+            try {
+                for (BackupManager.BackupInfo b : BackupManager.listViaTree(this, tree)) {
+                    merged.put(b.name, b);
+                }
+            } catch (Exception ignored) {
+                // дерево недоступно — остаётся MediaStore
+            }
+        }
+        try {
+            for (BackupManager.BackupInfo b : BackupManager.list(this)) {
+                merged.putIfAbsent(b.name, b);
+            }
+        } catch (Exception ignored) {
+            // MediaStore может быть пуст/недоступен — это не фатально
+        }
+        List<BackupManager.BackupInfo> out = new ArrayList<>(merged.values());
+        out.sort((a, b) -> Long.compare(b.dateMs, a.dateMs));
+        return out;
+    }
+
+    /** Диалог «папка не найдена в индексе» → выбор папки через SAF. */
+    private void offerFolderPicker(boolean afterRestoreFlow) {
+        pendingAfterTree = afterRestoreFlow;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.backup_none_found)
+                .setMessage(R.string.backup_folder_missing_hint)
+                .setPositiveButton(R.string.backup_pick_folder, (d, w) ->
+                        treeLauncher.launch(Uri.parse(
+                                "content://com.android.externalstorage.documents/tree/primary%3ADocuments")))
+                .setNegativeButton(R.string.alert_dialog_cancel, (d, w) ->
+                        pendingAfterTree = false)
+                .show();
     }
 
     @Override
@@ -115,7 +207,7 @@ public class BackupManagerActivity extends AppCompatActivity {
 
     private void refreshStats() {
         try {
-            List<BackupManager.BackupInfo> list = BackupManager.list(this);
+            List<BackupManager.BackupInfo> list = listAll();
             if (list.isEmpty()) {
                 statsView.setText(R.string.backup_stats_none);
                 return;
@@ -153,15 +245,11 @@ public class BackupManagerActivity extends AppCompatActivity {
     // ===== восстановление =====
 
     private void showBackupList() {
-        final List<BackupManager.BackupInfo> list;
-        try {
-            list = BackupManager.list(this);
-        } catch (Exception e) {
-            toast(getString(R.string.backup_fail) + e.getMessage());
-            return;
-        }
+        final List<BackupManager.BackupInfo> list = listAll();
         if (list.isEmpty()) {
-            toast(R.string.backup_none_found);
+            // индекс MediaStore пуст (такое бывает после переустановки приложения,
+            // файлы при этом лежат в Documents/notes4) — предлагаем указать папку
+            offerFolderPicker(true);
             return;
         }
         SimpleDateFormat fmt = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());

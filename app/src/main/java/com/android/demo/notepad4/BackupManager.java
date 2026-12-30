@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 
 import java.io.File;
@@ -170,6 +171,43 @@ public final class BackupManager {
             }
         }
         return new BackupInfo(uri, null, name, size, date);
+    }
+
+    /**
+     * Список копий через SAF-дерево (ACTION_OPEN_DOCUMENT_TREE).
+     * Работает даже когда MediaStore-индекс пуст (например, после
+     * удаления/переустановки приложения записи индекса стираются,
+     * а файлы в Documents/notes4 остаются).
+     */
+    public static List<BackupInfo> listViaTree(Context ctx, Uri treeUri) {
+        List<BackupInfo> out = new ArrayList<>();
+        Uri children = DocumentsContract.buildChildDocumentsUri(treeUri.toString(), null);
+        try (Cursor c = ctx.getContentResolver().query(children,
+                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED},
+                null, null, null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String id = c.getString(0);
+                    String name = c.getString(1);
+                    if (name == null || !name.endsWith(EXT)) {
+                        continue;
+                    }
+                    Uri docUri = DocumentsContract.buildDocumentUri(treeUri.toString(), id);
+                    out.add(new BackupInfo(docUri, null, name,
+                            Math.max(0, c.getLong(2)), c.getLong(3)));
+                }
+            }
+        }
+        out.sort(new Comparator<BackupInfo>() {
+            @Override
+            public int compare(BackupInfo a, BackupInfo b) {
+                return Long.compare(b.dateMs, a.dateMs);
+            }
+        });
+        return out;
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
