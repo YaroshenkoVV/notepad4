@@ -1,5 +1,11 @@
 plugins { id 'com.android.application' }
 
+// Релизная подпись грузится из keystore.properties (gitignored, не коммитить).
+// Если файла нет (например, свежий клон) — release откатывается на debug-ключ,
+// чтобы сборка не ломалась.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def hasReleaseKeystore = keystorePropsFile.exists()
+
 android {
     namespace 'com.android.demo.notepad4'
     compileSdk 35
@@ -9,16 +15,28 @@ android {
         applicationId 'com.android.demo.notepad4'
         minSdk 24
         targetSdk 35
-        versionCode 16
-        versionName '2.1.0-beta7'
+        versionCode 17
+        versionName '2.1.0-beta8'
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                def props = new Properties()
+                keystorePropsFile.withInputStream { props.load(it) }
+                storeFile file(props.getProperty("storeFile"))
+                storePassword props.getProperty("storePassword")
+                keyAlias props.getProperty("keyAlias")
+                keyPassword props.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // подписываем тем же debug-ключом, что и прежние сборки:
-            // обновление встанет поверх, но APK будет НЕ debuggable
-            signingConfig signingConfigs.debug
+            // APK не debuggable; подпись — свой релизный ключ (или debug, если его нет)
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
     compileOptions {

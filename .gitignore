@@ -19,3 +19,6 @@ Thumbs.db
 *.aab
 *.keystore
 *.jks
+
+# Пароли подписи (никогда не коммитить)
+keystore.properties
