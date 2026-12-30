@@ -15,8 +15,8 @@ android {
         applicationId 'com.android.demo.notepad4'
         minSdk 24
         targetSdk 35
-        versionCode 18
-        versionName '2.1.0-beta9'
+        versionCode 19
+        versionName '2.1.0-beta10'
     }
 
     signingConfigs {

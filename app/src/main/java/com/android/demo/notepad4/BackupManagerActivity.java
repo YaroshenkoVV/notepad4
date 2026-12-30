@@ -55,6 +55,13 @@ public class BackupManagerActivity extends AppCompatActivity {
     private ActivityResultLauncher<Uri> treeLauncher;
     private boolean pendingAfterTree;
 
+    /** Папка, выбранная в этой сессии (даже если persistable-доступ не выдался). */
+    private Uri sessionTreeUri;
+    /** Выбор файла копии напрямую (крайний случай — когда папка не работает). */
+    private ActivityResultLauncher<String[]> fileLauncher;
+    /** Последняя ошибка обхода источников — для диагностики. */
+    private String lastListError;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -95,19 +102,25 @@ public class BackupManagerActivity extends AppCompatActivity {
                     pendingAction = null;
                 });
 
+        btnCreate = findViewById(R.id.btn_create);
+        btnRestore = findViewById(R.id.btn_restore);
         btnCreate.setOnClickListener(v -> withStorage(() -> doCreate(false)));
         btnRestore.setOnClickListener(v -> withStorage(this::showBackupList));
+        findViewById(R.id.btn_refresh).setOnClickListener(v -> refreshList());
 
         treeLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocumentTree(), uri -> {
                     if (uri == null) {
+                        pendingAfterTree = false;
                         return;
                     }
+                    sessionTreeUri = uri;
                     try {
                         getContentResolver().takePersistableUriPermission(uri,
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    } catch (Exception ignored) {
-                        // провайдер не дал постоянный доступ — сгодится и разовый
+                    } catch (Exception e) {
+                        // постоянный доступ не выдан — сгодится разовый (до конца процесса)
+                        toast(getString(R.string.backup_persist_fail) + e.getMessage());
                     }
                     PreferenceManager.getDefaultSharedPreferences(this)
                             .edit().putString("backup_tree_uri", uri.toString()).apply();
@@ -118,12 +131,39 @@ public class BackupManagerActivity extends AppCompatActivity {
                         refreshStats();
                     }
                 });
+
+        // крахмальный путь: выбрать конкретный файл копии напрямую
+        fileLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(), uri -> {
+                    if (uri == null) {
+                        return;
+                    }
+                    String name = "backup";
+                    try {
+                        android.database.Cursor c = getContentResolver().query(uri,
+                                new String[]{android.provider.OpenableColumns.DISPLAY_NAME},
+                                null, null, null);
+                        if (c != null) {
+                            if (c.moveToFirst()) {
+                                name = c.getString(0);
+                            }
+                            c.close();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    confirmRestore(new BackupManager.BackupInfo(uri, null,
+                            name == null ? "backup" : name, 0, System.currentTimeMillis()));
+                });
     }
 
     // ===== список копий: MediaStore + SAF-дерево =====
 
     /** Сохранённый SAF-Uri папки с копиями (если доступ ещё действует). */
     private Uri savedTreeUri() {
+        // папка, выбранная в этой сессии, действует всегда (разовый grant)
+        if (sessionTreeUri != null) {
+            return sessionTreeUri;
+        }
         String s = PreferenceManager.getDefaultSharedPreferences(this)
                 .getString("backup_tree_uri", null);
         if (s == null) {
@@ -135,9 +175,7 @@ public class BackupManagerActivity extends AppCompatActivity {
                 return uri;
             }
         }
-        // доступ отозван — забываем
-        PreferenceManager.getDefaultSharedPreferences(this)
-                .edit().remove("backup_tree_uri").apply();
+        // постоянный доступ отозван — но самUri не удаляем: вдруг снова станет доступен
         return null;
     }
 
@@ -147,40 +185,75 @@ public class BackupManagerActivity extends AppCompatActivity {
      */
     private List<BackupManager.BackupInfo> listAll() {
         Map<String, BackupManager.BackupInfo> merged = new LinkedHashMap<>();
+        StringBuilder errors = new StringBuilder();
         Uri tree = savedTreeUri();
         if (tree != null) {
             try {
                 for (BackupManager.BackupInfo b : BackupManager.listViaTree(this, tree)) {
                     merged.put(b.name, b);
                 }
-            } catch (Exception ignored) {
-                // дерево недоступно — остаётся MediaStore
+            } catch (Exception e) {
+                errors.append("папка: ").append(e.getClass().getSimpleName())
+                        .append(" ").append(e.getMessage()).append("\\n");
             }
         }
         try {
             for (BackupManager.BackupInfo b : BackupManager.list(this)) {
                 merged.putIfAbsent(b.name, b);
             }
-        } catch (Exception ignored) {
-            // MediaStore может быть пуст/недоступен — это не фатально
+        } catch (Exception e) {
+            errors.append("MediaStore: ").append(e.getClass().getSimpleName())
+                    .append(" ").append(e.getMessage());
         }
+        lastListError = errors.length() == 0 ? null : errors.toString();
         List<BackupManager.BackupInfo> out = new ArrayList<>(merged.values());
         out.sort((a, b) -> Long.compare(b.dateMs, a.dateMs));
         return out;
     }
 
-    /** Диалог «папка не найдена в индексе» → выбор папки через SAF. */
+    /**
+     * Копии не найдены: показать диагностику и дать два пути —
+     * выбрать папку заново или выбрать конкретный файл копии.
+     */
     private void offerFolderPicker(boolean afterRestoreFlow) {
         pendingAfterTree = afterRestoreFlow;
+        String msg = getString(R.string.backup_folder_missing_hint);
+        if (lastListError != null) {
+            msg = msg + "\\n\\n" + getString(R.string.backup_diag_error, lastListError);
+        } else if (savedTreeUri() != null) {
+            msg = msg + "\\n\\n" + getString(R.string.backup_diag_empty_tree,
+                    android.provider.DocumentsContract.getTreeDocumentId(savedTreeUri()));
+        }
+        final String finalMsg = msg;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.backup_none_found)
-                .setMessage(R.string.backup_folder_missing_hint)
+                .setMessage(finalMsg)
                 .setPositiveButton(R.string.backup_pick_folder, (d, w) ->
                         treeLauncher.launch(Uri.parse(
                                 "content://com.android.externalstorage.documents/tree/primary%3ADocuments")))
+                .setNeutralButton(R.string.backup_pick_file, (d, w) -> {
+                    pendingAfterTree = false;
+                    fileLauncher.launch(new String[]{"*/*"});
+                })
                 .setNegativeButton(R.string.alert_dialog_cancel, (d, w) ->
                         pendingAfterTree = false)
                 .show();
+    }
+
+    /** Кнопка «Обновить список»: перечитать источники и показать результат. */
+    private void refreshList() {
+        List<BackupManager.BackupInfo> list = listAll();
+        Uri tree = savedTreeUri();
+        String info = getString(R.string.backup_refresh_result, list.size());
+        if (tree != null) {
+            info += "\\n" + getString(R.string.backup_tree_connected,
+                    android.provider.DocumentsContract.getTreeDocumentId(tree));
+        }
+        if (lastListError != null) {
+            info += "\\n" + getString(R.string.backup_diag_error, lastListError);
+        }
+        toast(info);
+        refreshStats();
     }
 
     @Override
@@ -220,8 +293,15 @@ public class BackupManagerActivity extends AppCompatActivity {
                     .format(new Date(list.get(0).dateMs));
             long kb = Math.round(total / 1024.0);
             String mb = String.format(Locale.getDefault(), "%.2f", total / (1024.0 * 1024.0));
-            statsView.setText(getString(R.string.backup_stats_fmt, list.size(), date)
-                    + "\n" + getString(R.string.backup_stats_size, kb, mb));
+            StringBuilder sb = new StringBuilder();
+            sb.append(getString(R.string.backup_stats_fmt, list.size(), date))
+                    .append("\n").append(getString(R.string.backup_stats_size, kb, mb));
+            Uri tree = savedTreeUri();
+            if (tree != null) {
+                sb.append("\n").append(getString(R.string.backup_tree_connected,
+                        android.provider.DocumentsContract.getTreeDocumentId(tree)));
+            }
+            statsView.setText(sb.toString());
         } catch (Exception e) {
             statsView.setText(getString(R.string.backup_fail) + e.getMessage());
         }

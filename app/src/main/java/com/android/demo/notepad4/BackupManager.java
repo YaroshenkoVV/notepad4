@@ -179,28 +179,12 @@ public final class BackupManager {
      * удаления/переустановки приложения записи индекса стираются,
      * а файлы в Documents/notes4 остаются).
      */
+    private static final int TREE_MAX_DEPTH = 3;
+    private static final int TREE_MAX_FILES = 500;
+
     public static List<BackupInfo> listViaTree(Context ctx, Uri treeUri) {
         List<BackupInfo> out = new ArrayList<>();
-        Uri children = DocumentsContract.buildChildDocumentsUri(treeUri.toString(), null);
-        try (Cursor c = ctx.getContentResolver().query(children,
-                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_SIZE,
-                        DocumentsContract.Document.COLUMN_LAST_MODIFIED},
-                null, null, null)) {
-            if (c != null) {
-                while (c.moveToNext()) {
-                    String id = c.getString(0);
-                    String name = c.getString(1);
-                    if (name == null || !name.endsWith(EXT)) {
-                        continue;
-                    }
-                    Uri docUri = DocumentsContract.buildDocumentUri(treeUri.toString(), id);
-                    out.add(new BackupInfo(docUri, null, name,
-                            Math.max(0, c.getLong(2)), c.getLong(3)));
-                }
-            }
-        }
+        scanTree(ctx, treeUri, null, 0, out);
         out.sort(new Comparator<BackupInfo>() {
             @Override
             public int compare(BackupInfo a, BackupInfo b) {
@@ -208,6 +192,49 @@ public final class BackupManager {
             }
         });
         return out;
+    }
+
+    /**
+     * Рекурсивный обход SAF-дерева: ищем *.bkpnt4 в выбранной папке и во
+     * вложенных (до TREE_MAX_DEPTH уровней) — на случай, если пользователь
+     * выбрал Documents вместо Documents/notes4.
+     *
+     * @param rootDocId null — корень выбранного дерева, иначе id подпапки
+     */
+    private static void scanTree(Context ctx, Uri treeUri, String rootDocId,
+                                 int depth, List<BackupInfo> out) {
+        if (depth > TREE_MAX_DEPTH || out.size() > TREE_MAX_FILES) {
+            return;
+        }
+        Uri children = rootDocId == null
+                ? DocumentsContract.buildChildDocumentsUri(treeUri.toString(), null)
+                : DocumentsContract.buildChildDocumentsUri(treeUri.toString(), rootDocId);
+        try (Cursor c = ctx.getContentResolver().query(children,
+                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE},
+                null, null, null)) {
+            if (c == null) {
+                return;
+            }
+            while (c.moveToNext()) {
+                String id = c.getString(0);
+                String name = c.getString(1);
+                String mime = c.getString(4);
+                if (name == null) {
+                    continue;
+                }
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    scanTree(ctx, treeUri, id, depth + 1, out);
+                } else if (name.endsWith(EXT)) {
+                    Uri docUri = DocumentsContract.buildDocumentUri(treeUri.toString(), id);
+                    out.add(new BackupInfo(docUri, null, name,
+                            Math.max(0, c.getLong(2)), c.getLong(3)));
+                }
+            }
+        }
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
