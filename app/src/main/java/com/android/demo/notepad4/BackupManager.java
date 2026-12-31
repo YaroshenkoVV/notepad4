@@ -92,9 +92,11 @@ public final class BackupManager {
                             MediaStore.Files.FileColumns.DISPLAY_NAME,
                             MediaStore.Files.FileColumns.SIZE,
                             MediaStore.Files.FileColumns.DATE_ADDED},
-                    MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ? AND "
-                            + MediaStore.Files.FileColumns.RELATIVE_PATH + " LIKE ?",
-                    new String[]{"%" + EXT, "%" + DIR_NAME + "%"},
+                    // фильтр только по имени: на части устройств RELATIVE_PATH
+                    // может быть заполнен нестандартно, а на Android 11+ запрос
+                    // и так возвращает лишь файлы самого приложения
+                    MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ?",
+                    new String[]{"%" + EXT},
                     MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
                 if (c != null) {
                     while (c.moveToNext()) {
@@ -126,11 +128,39 @@ public final class BackupManager {
      *             перед восстановлением)
      */
     public static BackupInfo create(Context ctx, boolean auto) throws IOException {
+        return create(ctx, auto, null);
+    }
+
+    /**
+     * @param treeUri SAF-дерево папки копий (если подключено): пишем напрямую
+     *                через того же провайдера, из которого читаем — симметрия.
+     *                При любой ошибке — откат на MediaStore.
+     */
+    public static BackupInfo create(Context ctx, boolean auto, Uri treeUri) throws IOException {
         File db = ctx.getDatabasePath(NotesDb.DATABASE_NAME);
         if (!db.exists()) {
             throw new IOException("База ещё не создана");
         }
         String name = NAME_FORMAT.format(new Date()) + (auto ? "_auto" : "") + EXT;
+        if (treeUri != null && !isLegacy()) {
+            try {
+                Uri doc = DocumentsContract.createDocument(ctx.getContentResolver(),
+                        treeUri, "application/octet-stream", name);
+                if (doc != null) {
+                    try (InputStream in = new FileInputStream(db);
+                         OutputStream out = ctx.getContentResolver().openOutputStream(doc)) {
+                        if (out == null) {
+                            throw new IOException("нет потока вывода");
+                        }
+                        copy(in, out);
+                    }
+                    return new BackupInfo(doc, null, name, db.length(),
+                            System.currentTimeMillis());
+                }
+            } catch (Exception ignored) {
+                // SAF-запись не удалась — падаем на MediaStore
+            }
+        }
         if (isLegacy()) {
             File dir = legacyDir();
             if (!dir.exists() && !dir.mkdirs()) {
@@ -183,15 +213,31 @@ public final class BackupManager {
     private static final int TREE_MAX_FILES = 500;
 
     public static List<BackupInfo> listViaTree(Context ctx, Uri treeUri) {
-        List<BackupInfo> out = new ArrayList<>();
-        scanTree(ctx, treeUri, null, 0, out);
-        out.sort(new Comparator<BackupInfo>() {
+        return scanTreeDetailed(ctx, treeUri).files;
+    }
+
+    /** Результат обхода дерева с диагностикой: что реально вернул провайдер. */
+    public static final class TreeScan {
+        public final List<BackupInfo> files = new ArrayList<>();
+        public int objectsSeen;                       // всего объектов в папке(+вложенных)
+        public final List<String> sampleNames = new ArrayList<>(); // первые 5 имён без совпадения
+        public String error;                          // если обход упал
+    }
+
+    public static TreeScan scanTreeDetailed(Context ctx, Uri treeUri) {
+        TreeScan ts = new TreeScan();
+        try {
+            scanTree(ctx, treeUri, null, 0, ts);
+        } catch (Exception e) {
+            ts.error = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+        ts.files.sort(new Comparator<BackupInfo>() {
             @Override
             public int compare(BackupInfo a, BackupInfo b) {
                 return Long.compare(b.dateMs, a.dateMs);
             }
         });
-        return out;
+        return ts;
     }
 
     /**
@@ -202,8 +248,8 @@ public final class BackupManager {
      * @param rootDocId null — корень выбранного дерева, иначе id подпапки
      */
     private static void scanTree(Context ctx, Uri treeUri, String rootDocId,
-                                 int depth, List<BackupInfo> out) {
-        if (depth > TREE_MAX_DEPTH || out.size() > TREE_MAX_FILES) {
+                                 int depth, TreeScan ts) {
+        if (depth > TREE_MAX_DEPTH || ts.files.size() > TREE_MAX_FILES) {
             return;
         }
         Uri children = rootDocId == null
@@ -217,6 +263,9 @@ public final class BackupManager {
                         DocumentsContract.Document.COLUMN_MIME_TYPE},
                 null, null, null)) {
             if (c == null) {
+                if (ts.error == null) {
+                    ts.error = "провайдер вернул null (cursor)";
+                }
                 return;
             }
             while (c.moveToNext()) {
@@ -226,12 +275,15 @@ public final class BackupManager {
                 if (name == null) {
                     continue;
                 }
+                ts.objectsSeen++;
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    scanTree(ctx, treeUri, id, depth + 1, out);
+                    scanTree(ctx, treeUri, id, depth + 1, ts);
                 } else if (name.endsWith(EXT)) {
                     Uri docUri = DocumentsContract.buildDocumentUri(treeUri.toString(), id);
-                    out.add(new BackupInfo(docUri, null, name,
+                    ts.files.add(new BackupInfo(docUri, null, name,
                             Math.max(0, c.getLong(2)), c.getLong(3)));
+                } else if (ts.sampleNames.size() < 5) {
+                    ts.sampleNames.add(name);
                 }
             }
         }

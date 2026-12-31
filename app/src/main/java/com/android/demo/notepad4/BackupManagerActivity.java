@@ -61,6 +61,12 @@ public class BackupManagerActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> fileLauncher;
     /** Последняя ошибка обхода источников — для диагностики. */
     private String lastListError;
+    // диагностика последнего listAll():
+    private int diagTreeObjects;          // сколько объектов вернул SAF-провайдер
+    private int diagTreeMatched;          // из них *.bkpnt4
+    private java.util.List<String> diagTreeSamples = new ArrayList<>();
+    private String diagTreeError;
+    private int diagMsCount;              // строк из MediaStore
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -186,19 +192,29 @@ public class BackupManagerActivity extends AppCompatActivity {
     private List<BackupManager.BackupInfo> listAll() {
         Map<String, BackupManager.BackupInfo> merged = new LinkedHashMap<>();
         StringBuilder errors = new StringBuilder();
+        diagTreeObjects = 0;
+        diagTreeMatched = 0;
+        diagTreeSamples = new ArrayList<>();
+        diagTreeError = null;
+        diagMsCount = 0;
         Uri tree = savedTreeUri();
         if (tree != null) {
-            try {
-                for (BackupManager.BackupInfo b : BackupManager.listViaTree(this, tree)) {
-                    merged.put(b.name, b);
-                }
-            } catch (Exception e) {
-                errors.append("папка: ").append(e.getClass().getSimpleName())
-                        .append(" ").append(e.getMessage()).append("\\n");
+            BackupManager.TreeScan ts = BackupManager.scanTreeDetailed(this, tree);
+            for (BackupManager.BackupInfo b : ts.files) {
+                merged.put(b.name, b);
+            }
+            diagTreeObjects = ts.objectsSeen;
+            diagTreeMatched = ts.files.size();
+            diagTreeSamples = ts.sampleNames;
+            diagTreeError = ts.error;
+            if (ts.error != null) {
+                errors.append("папка: ").append(ts.error).append("; ");
             }
         }
         try {
-            for (BackupManager.BackupInfo b : BackupManager.list(this)) {
+            List<BackupManager.BackupInfo> ms = BackupManager.list(this);
+            diagMsCount = ms.size();
+            for (BackupManager.BackupInfo b : ms) {
                 merged.putIfAbsent(b.name, b);
             }
         } catch (Exception e) {
@@ -219,9 +235,9 @@ public class BackupManagerActivity extends AppCompatActivity {
         pendingAfterTree = afterRestoreFlow;
         String msg = getString(R.string.backup_folder_missing_hint);
         if (lastListError != null) {
-            msg = msg + "\\n\\n" + getString(R.string.backup_diag_error, lastListError);
+            msg = msg + "\n\n" + getString(R.string.backup_diag_error, lastListError);
         } else if (savedTreeUri() != null) {
-            msg = msg + "\\n\\n" + getString(R.string.backup_diag_empty_tree,
+            msg = msg + "\n\n" + getString(R.string.backup_diag_empty_tree,
                     android.provider.DocumentsContract.getTreeDocumentId(savedTreeUri()));
         }
         final String finalMsg = msg;
@@ -244,15 +260,22 @@ public class BackupManagerActivity extends AppCompatActivity {
     private void refreshList() {
         List<BackupManager.BackupInfo> list = listAll();
         Uri tree = savedTreeUri();
-        String info = getString(R.string.backup_refresh_result, list.size());
+        StringBuilder info = new StringBuilder();
+        info.append(getString(R.string.backup_refresh_result, list.size()));
         if (tree != null) {
-            info += "\\n" + getString(R.string.backup_tree_connected,
-                    android.provider.DocumentsContract.getTreeDocumentId(tree));
+            info.append("; ").append(getString(R.string.backup_diag_tree_fmt,
+                    android.provider.DocumentsContract.getTreeDocumentId(tree),
+                    diagTreeObjects, diagTreeMatched));
+            if (diagTreeObjects == 0 && !diagTreeSamples.isEmpty()) {
+                info.append("; ").append(getString(R.string.backup_diag_samples,
+                        String.join(", ", diagTreeSamples)));
+            }
         }
+        info.append("; ").append(getString(R.string.backup_diag_ms, diagMsCount));
         if (lastListError != null) {
-            info += "\\n" + getString(R.string.backup_diag_error, lastListError);
+            info.append("; ").append(getString(R.string.backup_diag_error, lastListError));
         }
-        toast(info);
+        toast(info.toString());
         refreshStats();
     }
 
@@ -311,7 +334,7 @@ public class BackupManagerActivity extends AppCompatActivity {
 
     private void doCreate(boolean auto) {
         try {
-            BackupManager.create(this, auto);
+            BackupManager.create(this, auto, savedTreeUri());
             if (!auto) {
                 toast(R.string.backup_created);
             }
@@ -359,7 +382,7 @@ public class BackupManagerActivity extends AppCompatActivity {
             // если база не пуста — сначала страховочная копия «..._auto.bkpnt4»
             if (countNotes() > 0) {
                 try {
-                    BackupManager.create(this, true);
+                    BackupManager.create(this, true, savedTreeUri());
                 } catch (Exception e) {
                     toast(R.string.backup_auto_failed);
                     return;

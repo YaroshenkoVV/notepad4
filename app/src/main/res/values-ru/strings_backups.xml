@@ -21,6 +21,9 @@
     <string name="backup_refresh_result">Найдено копий: %1$d</string>
     <string name="backup_diag_error">Ошибка обхода:\n%1$s</string>
     <string name="backup_diag_empty_tree">В выбранной папке (и до 3 уровней вглубь) нет файлов *.bkpnt4.</string>
+    <string name="backup_diag_tree_fmt">Папка: %1$s — объектов от провайдера: %2$d, *.bkpnt4 найдено: %3$d</string>
+    <string name="backup_diag_samples">Примеры содержимого: %1$s</string>
+    <string name="backup_diag_ms">MediaStore-строк: %1$d</string>
     <string name="backup_persist_fail">Не удалось закрепить доступ к папке: </string>
     <string name="backup_folder_missing_hint">Системный индекс не видит папку Документы/notes4 (такое бывает после переустановки приложения, сами файлы при этом на месте). Укажите папку с копиями вручную — доступ будет сохранён.</string>
 </resources>

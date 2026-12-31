@@ -21,6 +21,9 @@
     <string name="backup_refresh_result">Backups found: %1$d</string>
     <string name="backup_diag_error">Scan error:\n%1$s</string>
     <string name="backup_diag_empty_tree">The selected folder (and up to 3 levels inside) contains no *.bkpnt4 files.</string>
+    <string name="backup_diag_tree_fmt">Folder: %1$s — provider objects: %2$d, *.bkpnt4 found: %3$d</string>
+    <string name="backup_diag_samples">Sample contents: %1$s</string>
+    <string name="backup_diag_ms">MediaStore rows: %1$d</string>
     <string name="backup_persist_fail">Folder access could not be made permanent: </string>
     <string name="backup_folder_missing_hint">The system index does not see the Documents/notes4 folder (this can happen after an app reinstall, while the files themselves are still there). Choose the folder with backups manually — access will be remembered.</string>
 </resources>
