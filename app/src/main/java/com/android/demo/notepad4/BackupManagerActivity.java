@@ -113,6 +113,9 @@ public class BackupManagerActivity extends AppCompatActivity {
         btnCreate.setOnClickListener(v -> withStorage(() -> doCreate(false)));
         btnRestore.setOnClickListener(v -> withStorage(this::showBackupList));
         findViewById(R.id.btn_refresh).setOnClickListener(v -> refreshList());
+        findViewById(R.id.btn_restore_file).setOnClickListener(v ->
+                fileLauncher.launch(new String[]{"*/*"}));
+        findViewById(R.id.btn_reset_logs).setOnClickListener(v -> exportLogs());
 
         treeLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocumentTree(), uri -> {
@@ -121,11 +124,14 @@ public class BackupManagerActivity extends AppCompatActivity {
                         return;
                     }
                     sessionTreeUri = uri;
+                    BackupLog.log(this, "tree selected: " + uri);
                     try {
                         getContentResolver().takePersistableUriPermission(uri,
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        BackupLog.log(this, "tree persistable permission: OK");
                     } catch (Exception e) {
                         // постоянный доступ не выдан — сгодится разовый (до конца процесса)
+                        BackupLog.log(this, "tree persistable permission FAILED: " + e);
                         toast(getString(R.string.backup_persist_fail) + e.getMessage());
                     }
                     PreferenceManager.getDefaultSharedPreferences(this)
@@ -157,6 +163,7 @@ public class BackupManagerActivity extends AppCompatActivity {
                         }
                     } catch (Exception ignored) {
                     }
+                    BackupLog.log(this, "file picked: " + name + " uri=" + uri);
                     confirmRestore(new BackupManager.BackupInfo(uri, null,
                             name == null ? "backup" : name, 0, System.currentTimeMillis()));
                 });
@@ -222,6 +229,12 @@ public class BackupManagerActivity extends AppCompatActivity {
                     .append(" ").append(e.getMessage());
         }
         lastListError = errors.length() == 0 ? null : errors.toString();
+        BackupLog.log(this, "listAll: tree=" + (tree != null ? tree : "-")
+                + " treeObjects=" + diagTreeObjects + " treeMatched=" + diagTreeMatched
+                + " treeError=" + diagTreeError
+                + " samples=" + diagTreeSamples
+                + " msRows=" + diagMsCount + " merged=" + merged.size()
+                + (lastListError != null ? " error=" + lastListError : ""));
         List<BackupManager.BackupInfo> out = new ArrayList<>(merged.values());
         out.sort((a, b) -> Long.compare(b.dateMs, a.dateMs));
         return out;
@@ -334,14 +347,35 @@ public class BackupManagerActivity extends AppCompatActivity {
 
     private void doCreate(boolean auto) {
         try {
-            BackupManager.create(this, auto, savedTreeUri());
+            BackupManager.BackupInfo b = BackupManager.create(this, auto, savedTreeUri());
+            BackupLog.log(this, "create OK: " + b.name + " size=" + b.size
+                    + " auto=" + auto + " uri=" + (b.uri != null ? b.uri : "file"));
             if (!auto) {
                 toast(R.string.backup_created);
             }
             // MediaStore может не успеть синхронизировать размер — повторяем через 100 мс
             statsView.postDelayed(this::refreshStats, 100);
         } catch (Exception e) {
+            BackupLog.log(this, "create FAILED: " + e);
             toast(getString(R.string.backup_fail) + e.getMessage());
+        }
+    }
+
+    /** «Сбросить логи»: выгрузка журнала в папку с бекапами (txt) и очистка. */
+    private void exportLogs() {
+        String name = "backup_log_"
+                + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
+                        .format(new Date()) + ".txt";
+        try {
+            BackupLog.exportTo(this, name, savedTreeUri());
+            BackupLog.log(this, "logs exported: " + name);
+            BackupLog.clear(this);
+            toast(getString(R.string.backup_logs_exported, name));
+        } catch (Exception e) {
+            BackupLog.log(this, "logs export FAILED: " + e);
+            toast(e.getMessage() != null && e.getMessage().contains("журнал пуст")
+                    ? getString(R.string.backup_logs_empty)
+                    : getString(R.string.backup_logs_fail, String.valueOf(e)));
         }
     }
 
@@ -378,12 +412,15 @@ public class BackupManagerActivity extends AppCompatActivity {
     }
 
     private void doRestore(BackupManager.BackupInfo backup) {
+        BackupLog.log(this, "restore start: " + backup.name);
         try {
             // если база не пуста — сначала страховочная копия «..._auto.bkpnt4»
             if (countNotes() > 0) {
                 try {
                     BackupManager.create(this, true, savedTreeUri());
+                    BackupLog.log(this, "auto-copy before restore: OK");
                 } catch (Exception e) {
+                    BackupLog.log(this, "auto-copy before restore FAILED: " + e);
                     toast(R.string.backup_auto_failed);
                     return;
                 }
@@ -393,9 +430,11 @@ public class BackupManagerActivity extends AppCompatActivity {
             DbRestore.restoreTo(this, source);
             PreferenceManager.getDefaultSharedPreferences(this)
                     .edit().putBoolean("db_replaced", true).apply();
+            BackupLog.log(this, "restore OK: " + backup.name);
             toast(R.string.backup_restored);
             finish();
         } catch (Exception e) {
+            BackupLog.log(this, "restore FAILED: " + e);
             toast(getString(R.string.backup_fail) + e.getMessage());
         }
     }

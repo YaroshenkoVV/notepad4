@@ -17,6 +17,11 @@
     <string name="backup_pick_folder">Выбрать папку</string>
     <string name="backup_pick_file">Выбрать файл копии</string>
     <string name="backup_refresh">Обновить список</string>
+    <string name="backup_restore_file">Восстановить из файла</string>
+    <string name="backup_reset_logs">Сбросить логи</string>
+    <string name="backup_logs_exported">Логи выгружены: %1$s</string>
+    <string name="backup_logs_empty">Журнал пуст</string>
+    <string name="backup_logs_fail">Не удалось выгрузить журнал: %1$s</string>
     <string name="backup_tree_connected">Папка копий: %1$s</string>
     <string name="backup_refresh_result">Найдено копий: %1$d</string>
     <string name="backup_diag_error">Ошибка обхода:\n%1$s</string>

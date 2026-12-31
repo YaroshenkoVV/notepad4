@@ -17,6 +17,11 @@
     <string name="backup_pick_folder">Choose folder</string>
     <string name="backup_pick_file">Choose backup file</string>
     <string name="backup_refresh">Refresh list</string>
+    <string name="backup_restore_file">Restore from file</string>
+    <string name="backup_reset_logs">Reset logs</string>
+    <string name="backup_logs_exported">Logs exported: %1$s</string>
+    <string name="backup_logs_empty">The log is empty</string>
+    <string name="backup_logs_fail">Could not export the log: %1$s</string>
     <string name="backup_tree_connected">Backup folder: %1$s</string>
     <string name="backup_refresh_result">Backups found: %1$d</string>
     <string name="backup_diag_error">Scan error:\n%1$s</string>
