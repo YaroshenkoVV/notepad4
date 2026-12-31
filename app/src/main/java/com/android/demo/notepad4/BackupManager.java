@@ -252,9 +252,10 @@ public final class BackupManager {
         if (depth > TREE_MAX_DEPTH || ts.files.size() > TREE_MAX_FILES) {
             return;
         }
-        // ВАЖНО: корень дерева — это documentId самого дерева (getTreeDocumentId),
-        // а не null: с null провайдер внешней памяти возвращает null cursor
-        Uri children = DocumentsContract.buildChildDocumentsUri(treeUri.toString(),
+        // ВАЖНО: только Uri-варианты *UsingTree. String-варианты на фреймворке
+        // строят битый URI (вся tree-URI уходит в authority) — провайдер
+        // отвечает null cursor. Корень — documentId самого дерева.
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri,
                 rootDocId != null ? rootDocId : DocumentsContract.getTreeDocumentId(treeUri));
         try (Cursor c = ctx.getContentResolver().query(children,
                 new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -280,7 +281,7 @@ public final class BackupManager {
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
                     scanTree(ctx, treeUri, id, depth + 1, ts);
                 } else if (name.endsWith(EXT)) {
-                    Uri docUri = DocumentsContract.buildDocumentUri(treeUri.toString(), id);
+                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id);
                     ts.files.add(new BackupInfo(docUri, null, name,
                             Math.max(0, c.getLong(2)), c.getLong(3)));
                 } else if (ts.sampleNames.size() < 5) {
