@@ -252,9 +252,10 @@ public final class BackupManager {
         if (depth > TREE_MAX_DEPTH || ts.files.size() > TREE_MAX_FILES) {
             return;
         }
-        Uri children = rootDocId == null
-                ? DocumentsContract.buildChildDocumentsUri(treeUri.toString(), null)
-                : DocumentsContract.buildChildDocumentsUri(treeUri.toString(), rootDocId);
+        // ВАЖНО: корень дерева — это documentId самого дерева (getTreeDocumentId),
+        // а не null: с null провайдер внешней памяти возвращает null cursor
+        Uri children = DocumentsContract.buildChildDocumentsUri(treeUri.toString(),
+                rootDocId != null ? rootDocId : DocumentsContract.getTreeDocumentId(treeUri));
         try (Cursor c = ctx.getContentResolver().query(children,
                 new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                         DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -264,7 +265,7 @@ public final class BackupManager {
                 null, null, null)) {
             if (c == null) {
                 if (ts.error == null) {
-                    ts.error = "провайдер вернул null (cursor)";
+                    ts.error = "провайдер вернул null (cursor) для " + children;
                 }
                 return;
             }
